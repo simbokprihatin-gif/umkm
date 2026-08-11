@@ -1,0 +1,6 @@
+{
+  "name": "Sistem Informasi Pendataan UMKM Desa Sukabares KKM 60",
+  "description": "Sistem informasi pendataan UMKM Desa Sukabares KKM 60 UNIBA 2026 dengan katalog produk, pencarian, upload foto, peta sebaran lokasi, statistik, dan cetak laporan rekapitulasi.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

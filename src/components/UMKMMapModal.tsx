@@ -7,9 +7,10 @@ import {
   Building2, 
   Layers, 
   Navigation,
-  CheckCircle2
+  CheckCircle2,
+  Pencil
 } from 'lucide-react';
-import { UMKMData } from '../types';
+import { AdminUser, UMKMData } from '../types';
 import { KECAMATAN_LIST } from '../data/initialUMKM';
 import { getWhatsAppLink, getStaticCategoryColor, formatShortRupiah } from '../utils/formatters';
 
@@ -18,6 +19,8 @@ interface UMKMMapModalProps {
   onClose: () => void;
   data: UMKMData[];
   onSelectUMKM: (item: UMKMData) => void;
+  adminUser?: AdminUser | null;
+  onCorrectLocation?: (item: UMKMData) => void;
 }
 
 export const UMKMMapModal: React.FC<UMKMMapModalProps> = ({
@@ -25,6 +28,8 @@ export const UMKMMapModal: React.FC<UMKMMapModalProps> = ({
   onClose,
   data,
   onSelectUMKM,
+  adminUser,
+  onCorrectLocation,
 }) => {
   const [selectedKecamatan, setSelectedKecamatan] = useState<string>('Semua');
   const [activePin, setActivePin] = useState<UMKMData | null>(data[0] || null);
@@ -232,6 +237,14 @@ export const UMKMMapModal: React.FC<UMKMMapModalProps> = ({
                       >
                         Lihat Detail
                       </button>
+                      {adminUser && onCorrectLocation && (
+                        <button
+                          onClick={() => onCorrectLocation(activePin)}
+                          className="px-3 py-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold rounded-xl transition flex items-center gap-1"
+                        >
+                          <Pencil className="w-3.5 h-3.5" /> Koreksi Titik
+                        </button>
+                      )}
                       <a
                         href={activePin.lokasi?.googleMapsUrl || `https://maps.google.com/?q=${activePin.lokasi?.lat || -6.9175},${activePin.lokasi?.lng || 107.6191}`}
                         target="_blank"

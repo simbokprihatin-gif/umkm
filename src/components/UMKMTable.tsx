@@ -90,7 +90,7 @@ export const UMKMTable: React.FC<UMKMTableProps> = ({
                 onClick={() => handleSort('kecamatan')}
               >
                 <div className="flex items-center gap-1.5">
-                  <span>Kecamatan & Alamat</span>
+                  <span>Lokasi Wilayah</span>
                   <ArrowUpDown className="w-3.5 h-3.5 text-slate-400" />
                 </div>
               </th>
@@ -175,10 +175,10 @@ export const UMKMTable: React.FC<UMKMTableProps> = ({
 
                     <td className="py-3 px-4">
                       <div className="font-semibold text-xs text-slate-800">
-                        Kec. {item.kecamatan}
+                        {item.desa ? `Desa ${item.desa} · ` : ''}RW {item.rw || item.rtRw?.match(/RW\s*([0-9]+)/i)?.[1] || '-'} · RT {item.rt || item.rtRw?.match(/RT\s*([0-9]+)/i)?.[1] || '-'}
                       </div>
                       <div className="text-[11px] text-slate-500 truncate max-w-[180px]">
-                        {item.alamat}
+                        {item.alamat}, {item.kecamatan}
                       </div>
                     </td>
 

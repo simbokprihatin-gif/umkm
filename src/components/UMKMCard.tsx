@@ -111,10 +111,18 @@ export const UMKMCard: React.FC<UMKMCardProps> = ({
           </div>
 
           {/* Location & District */}
+          <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-2.5">
+            <div className="flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wide text-emerald-800">
+              <MapPin className="w-3.5 h-3.5" /> Lokasi Wilayah
+            </div>
+            <p className="mt-1 text-sm font-bold text-slate-900">
+              {item.desa ? `Desa ${item.desa} · ` : ''}RW {item.rw || item.rtRw?.match(/RW\s*([0-9]+)/i)?.[1] || '-'} · RT {item.rt || item.rtRw?.match(/RT\s*([0-9]+)/i)?.[1] || '-'}
+            </p>
+          </div>
           <div className="flex items-start gap-2 text-xs text-slate-600">
             <MapPin className="w-4 h-4 text-emerald-600 flex-shrink-0 mt-0.5" />
-            <span className="line-clamp-1">
-              {item.alamat}, Kec. <strong>{item.kecamatan}</strong>
+            <span className="line-clamp-2">
+              {item.alamat}, <strong>{item.kecamatan}</strong>
             </span>
           </div>
 

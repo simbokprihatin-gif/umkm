@@ -19,10 +19,14 @@ import {
   RotateCcw,
   PlusCircle,
   MessageCircle,
-  Phone
+  Phone,
+  Shield,
+  LogOut,
+  Settings,
+  Users
 } from 'lucide-react';
-import { UMKMData, AdminUser, FilterOptions, JenisUsaha, StatusUMKM } from './types';
-import { INITIAL_UMKM_DATA, KECAMATAN_LIST } from './data/initialUMKM';
+import { UMKMData, AdminUser, AuditLog, FilterOptions, JenisUsaha, StatusUMKM } from './types';
+import { INITIAL_UMKM_DATA, KECAMATAN_LIST, RT_LIST, RW_LIST } from './data/initialUMKM';
 import { Header } from './components/Header';
 import { DashboardStats } from './components/DashboardStats';
 import { UMKMCard } from './components/UMKMCard';
@@ -31,6 +35,7 @@ import { UMKMFormModal } from './components/UMKMFormModal';
 import { UMKMDetailModal } from './components/UMKMDetailModal';
 import { UMKMMapModal } from './components/UMKMMapModal';
 import { ReportModal } from './components/ReportModal';
+import { AdminLoginModal } from './components/AdminLoginModal';
 import { 
   subscribeUMKMList, 
   createUMKM, 
@@ -42,6 +47,7 @@ import {
 
 const CACHE_STORAGE_KEY = 'umkm_data_cache_v2';
 const INITIALIZED_FLAG_KEY = 'umkm_db_has_been_seeded';
+const AUDIT_STORAGE_KEY = 'umkm_audit_log';
 
 export default function App() {
   // Data state with fallback
@@ -86,8 +92,11 @@ export default function App() {
 
   // Filter state
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState('Kuliner');
+  const [selectedCategory, setSelectedCategory] = useState('Semua');
   const [selectedKecamatan, setSelectedKecamatan] = useState('Semua');
+  const [selectedDesa, setSelectedDesa] = useState('Semua');
+  const [selectedRw, setSelectedRw] = useState('Semua');
+  const [selectedRt, setSelectedRt] = useState('Semua');
   const [selectedStatus, setSelectedStatus] = useState<'Semua' | StatusUMKM>('Semua');
   const [sortBy, setSortBy] = useState<'terbaru' | 'nama' | 'omzet_tertinggi'>('terbaru');
 
@@ -99,6 +108,19 @@ export default function App() {
   const [isConfirmClearAllOpen, setIsConfirmClearAllOpen] = useState(false);
   const [isConfirmResetOpen, setIsConfirmResetOpen] = useState(false);
   const [isActionLoading, setIsActionLoading] = useState(false);
+  const [adminUser, setAdminUser] = useState<AdminUser | null>(() => {
+    try {
+      const saved = localStorage.getItem('admin_user');
+      return saved ? JSON.parse(saved) : null;
+    } catch {
+      return null;
+    }
+  });
+  const [isAdminLoginOpen, setIsAdminLoginOpen] = useState(false);
+  const [isAdminPanelOpen, setIsAdminPanelOpen] = useState(Boolean(adminUser));
+  const [auditLogs, setAuditLogs] = useState<AuditLog[]>(() => {
+    try { return JSON.parse(localStorage.getItem(AUDIT_STORAGE_KEY) || '[]'); } catch { return []; }
+  });
 
   // Modal active items
   const [editingItem, setEditingItem] = useState<UMKMData | null>(null);
@@ -113,6 +135,49 @@ export default function App() {
     setTimeout(() => {
       setToastMessage(null);
     }, 3500);
+  };
+
+  const addAuditLog = (action: AuditLog['action'], target: string, detail?: string) => {
+    const entry: AuditLog = { id: `audit-${Date.now()}`, action, target, detail, actor: adminUser?.namaLengkap || 'Sistem / Petugas lokal', timestamp: new Date().toISOString() };
+    setAuditLogs((current) => [entry, ...current].slice(0, 50));
+  };
+
+  useEffect(() => {
+    try {
+      if (adminUser) {
+        localStorage.setItem('admin_user', JSON.stringify(adminUser));
+      } else {
+        localStorage.removeItem('admin_user');
+      }
+    } catch (e) {
+      console.error('Failed to persist admin session', e);
+    }
+  }, [adminUser]);
+
+  useEffect(() => {
+    localStorage.setItem(AUDIT_STORAGE_KEY, JSON.stringify(auditLogs));
+  }, [auditLogs]);
+
+  const handleOpenAdminPanel = () => {
+    if (adminUser) {
+      setIsAdminPanelOpen(true);
+    } else {
+      setIsAdminLoginOpen(true);
+    }
+  };
+
+  const handleAdminLoginSuccess = (user: AdminUser) => {
+    setAdminUser(user);
+    setIsAdminLoginOpen(false);
+    setIsAdminPanelOpen(true);
+    showToast(`Selamat datang, ${user.namaLengkap}!`, 'success');
+  };
+
+  const handleAdminLogout = () => {
+    setAdminUser(null);
+    setIsAdminPanelOpen(false);
+    setIsAdminLoginOpen(false);
+    showToast('Anda keluar dari panel admin.', 'info');
   };
 
   // Save (Add / Update) UMKM to Firestore & Local State
@@ -131,10 +196,12 @@ export default function App() {
       if (editId) {
         // Update existing in Firestore
         await updateUMKM(editId, formData);
+        addAuditLog('Ubah data', formData.namaUMKM, 'Data profil UMKM diperbarui');
         showToast(`Data UMKM "${formData.namaUMKM}" berhasil diperbarui!`, 'success');
       } else {
         // Create new in Firestore
         const generatedId = await createUMKM(formData);
+        addAuditLog('Tambah data', formData.namaUMKM, 'UMKM baru didaftarkan');
         // Optimistic local update in case snapshot delay occurs
         const newItem: UMKMData = {
           ...formData,
@@ -182,6 +249,7 @@ export default function App() {
     });
 
     setViewingItem((prev) => (prev && prev.id === item.id ? { ...prev, fotoUsaha: newPhotoUrl, updatedAt: now } : prev));
+    addAuditLog('Ubah foto', item.namaUMKM, 'Foto usaha diperbarui');
 
     // 2. Persist to Firestore
     try {
@@ -208,6 +276,7 @@ export default function App() {
       return updated;
     });
     setDeletingItem(null);
+    addAuditLog('Hapus data', targetItem.namaUMKM, 'Data UMKM dihapus');
 
     // 2. Remove from Firestore permanently
     try {
@@ -279,6 +348,11 @@ export default function App() {
     if (catLower.startsWith('teknologi') && itemLower.startsWith('teknologi')) return true;
     return false;
   };
+  const getRw = (item: UMKMData) => item.rw || item.rtRw?.match(/RW\s*([0-9]+)/i)?.[1] || '';
+  const getRt = (item: UMKMData) => item.rt || item.rtRw?.match(/RT\s*([0-9]+)/i)?.[1] || '';
+  const desaOptions = [...new Set(umkmList.map((item) => item.desa).filter(Boolean))] as string[];
+  const rwOptions = RW_LIST;
+  const rtOptions = RT_LIST;
 
   // Quick filter handlers that auto-reset conflicting filters so items are always visible
   const handleSelectCategory = (category: string) => {
@@ -321,7 +395,7 @@ export default function App() {
         const matchesOwner = item.namaPemilik.toLowerCase().includes(query);
         const matchesNik = item.nik?.toLowerCase().includes(query) || false;
         const matchesProduct = item.produk.toLowerCase().includes(query);
-        const matchesAddress = item.alamat.toLowerCase().includes(query) || item.kecamatan.toLowerCase().includes(query);
+        const matchesAddress = item.alamat.toLowerCase().includes(query) || item.kecamatan.toLowerCase().includes(query) || (item.desa || '').toLowerCase().includes(query) || getRw(item).includes(query) || getRt(item).includes(query);
 
         if (!matchesName && !matchesOwner && !matchesNik && !matchesProduct && !matchesAddress) {
           return false;
@@ -337,6 +411,9 @@ export default function App() {
       if (selectedKecamatan !== 'Semua' && item.kecamatan !== selectedKecamatan) {
         return false;
       }
+      if (selectedDesa !== 'Semua' && item.desa !== selectedDesa) return false;
+      if (selectedRw !== 'Semua' && getRw(item) !== selectedRw) return false;
+      if (selectedRt !== 'Semua' && getRt(item) !== selectedRt) return false;
 
       // Status Filter
       if (selectedStatus !== 'Semua' && item.status !== selectedStatus) {
@@ -354,7 +431,12 @@ export default function App() {
       // 'terbaru' default sort by createdAt date
       return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
     });
-  }, [umkmList, searchQuery, selectedCategory, selectedKecamatan, selectedStatus, sortBy]);
+  }, [umkmList, searchQuery, selectedCategory, selectedKecamatan, selectedDesa, selectedRw, selectedRt, selectedStatus, sortBy]);
+
+  const wilayahJenisUsaha = useMemo(() => Object.entries(filteredUMKM.reduce((acc, item) => {
+    acc[item.jenisUsaha] = (acc[item.jenisUsaha] || 0) + 1;
+    return acc;
+  }, {} as Record<string, number>)), [filteredUMKM]);
 
   return (
     <div className="min-h-screen bg-slate-100 text-slate-800 font-sans flex flex-col selection:bg-emerald-500 selection:text-white">
@@ -371,17 +453,16 @@ export default function App() {
 
       {/* Main App Navigation Header */}
       <Header
-        onOpenAddModal={() => {
-          setEditingItem(null);
-          setIsFormModalOpen(true);
-        }}
         onOpenReportModal={() => setIsReportModalOpen(true)}
         onOpenMapModal={() => setIsMapModalOpen(true)}
+        onOpenAdminPanel={handleOpenAdminPanel}
         activeTab={activeTab}
         setActiveTab={setActiveTab}
         totalCount={umkmList.length}
         onResetData={handleResetData}
         onClearAllData={handleClearAllData}
+        adminUser={adminUser}
+        onLogoutAdmin={handleAdminLogout}
       />
 
       {/* Main Content Area */}
@@ -408,6 +489,7 @@ export default function App() {
         {(activeTab === 'data' || activeTab === 'dashboard') && (
           <div className="space-y-4">
             
+            {false && <>
             {/* Quick Category Filter Tabs Header */}
             <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
               <span className="text-xs font-bold text-slate-500 uppercase tracking-wider flex-shrink-0 mr-1">
@@ -608,6 +690,8 @@ export default function App() {
               </button>
             </div>
             
+            </>}
+
             {/* Search & Filter Bar Toolbar */}
             <div className="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm space-y-3">
               
@@ -668,7 +752,7 @@ export default function App() {
               </div>
 
               {/* Filters Dropdown Row */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-2.5 pt-2 border-t border-slate-100 text-xs">
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-2.5 pt-2 border-t border-slate-100 text-xs">
                 
                 {/* Category Dropdown */}
                 <div>
@@ -689,6 +773,30 @@ export default function App() {
                     <option value="Pertanian & Peternakan">Pertanian & Peternakan</option>
                     <option value="Teknologi & Digital">Teknologi & Digital</option>
                     <option value="Otomotif">Otomotif</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">Desa</label>
+                  <select value={selectedDesa} onChange={(e) => setSelectedDesa(e.target.value)} className="w-full p-2 bg-slate-50 border border-slate-200 rounded-xl font-medium text-slate-800 focus:bg-white">
+                    <option value="Semua">Semua Desa</option>
+                    {desaOptions.map((desa) => <option key={desa} value={desa}>{desa}</option>)}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">RW</label>
+                  <select value={selectedRw} onChange={(e) => { setSelectedRw(e.target.value); setSelectedStatus('Semua'); setSelectedCategory('Semua'); }} className="w-full p-2 bg-slate-50 border border-slate-200 rounded-xl font-medium text-slate-800 focus:bg-white">
+                    <option value="Semua">Semua RW</option>
+                    {rwOptions.map((rw) => <option key={rw} value={rw}>RW {rw}</option>)}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">RT</label>
+                  <select value={selectedRt} onChange={(e) => { setSelectedRt(e.target.value); setSelectedStatus('Semua'); setSelectedCategory('Semua'); }} className="w-full p-2 bg-slate-50 border border-slate-200 rounded-xl font-medium text-slate-800 focus:bg-white">
+                    <option value="Semua">Semua RT</option>
+                    {rtOptions.map((rt) => <option key={rt} value={rt}>RT {rt}</option>)}
                   </select>
                 </div>
 
@@ -749,17 +857,33 @@ export default function App() {
 
             </div>
 
+            {(selectedRw !== 'Semua' || selectedRt !== 'Semua') && (
+              <div className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-wider text-emerald-700">Hasil Pendataan Wilayah</p>
+                  <p className="mt-1 text-base font-extrabold text-slate-900">{selectedDesa !== 'Semua' ? `Desa ${selectedDesa} · ` : ''}{selectedRw !== 'Semua' ? `RW ${selectedRw}` : 'Semua RW'} {selectedRt !== 'Semua' ? `· RT ${selectedRt}` : '· Semua RT'}</p>
+                  <p className="mt-0.5 text-xs text-slate-600">Ditemukan {filteredUMKM.length} UMKM. Nama dan jenis usaha tampil di bawah.</p>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {wilayahJenisUsaha.map(([jenis, jumlah]) => <span key={jenis} className="rounded-full bg-white border border-emerald-200 px-2.5 py-1 text-xs font-bold text-emerald-800">{jenis}: {jumlah}</span>)}
+                </div>
+              </div>
+            )}
+
             {/* Results Count & Active Filter Tags */}
             <div className="flex items-center justify-between text-xs text-slate-500 px-1">
               <span>
                 Menampilkan <strong className="text-slate-900 font-bold">{filteredUMKM.length}</strong> dari total {umkmList.length} UMKM
               </span>
 
-              {(selectedCategory !== 'Semua' || selectedKecamatan !== 'Semua' || selectedStatus !== 'Semua' || searchQuery) && (
+              {(selectedCategory !== 'Semua' || selectedKecamatan !== 'Semua' || selectedDesa !== 'Semua' || selectedRw !== 'Semua' || selectedRt !== 'Semua' || selectedStatus !== 'Semua' || searchQuery) && (
                 <button
                   onClick={() => {
                     setSelectedCategory('Semua');
                     setSelectedKecamatan('Semua');
+                    setSelectedDesa('Semua');
+                    setSelectedRw('Semua');
+                    setSelectedRt('Semua');
                     setSelectedStatus('Semua');
                     setSearchQuery('');
                   }}
@@ -827,6 +951,7 @@ export default function App() {
                     <UMKMCard
                       key={item.id}
                       item={item}
+                      adminUser={adminUser}
                       onViewDetail={(selected) => {
                         setViewingItem(selected);
                         setIsDetailModalOpen(true);
@@ -843,6 +968,7 @@ export default function App() {
             ) : (
               <UMKMTable
                 data={filteredUMKM}
+                adminUser={adminUser}
                 onViewDetail={(selected) => {
                   setViewingItem(selected);
                   setIsDetailModalOpen(true);
@@ -859,6 +985,130 @@ export default function App() {
         )}
 
       </main>
+
+      {isAdminPanelOpen && adminUser && (
+        <div className="fixed inset-0 z-40 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm">
+          <div className="w-full max-w-3xl rounded-3xl border border-slate-200 bg-white shadow-2xl overflow-hidden">
+            <div className="bg-slate-900 text-white px-6 py-5 flex items-center justify-between">
+              <div>
+                <div className="flex items-center gap-2 text-emerald-400">
+                  <Shield className="w-5 h-5" />
+                  <span className="text-sm font-semibold uppercase tracking-[0.2em]">Panel Admin</span>
+                </div>
+                <h3 className="mt-1 text-xl font-bold">Kelola Pendataan UMKM Waringinkurung</h3>
+              </div>
+              <button
+                onClick={() => setIsAdminPanelOpen(false)}
+                className="rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-sm text-slate-200 transition hover:bg-slate-700"
+              >
+                Tutup
+              </button>
+            </div>
+
+            <div className="p-6 space-y-5">
+              <div className="grid gap-3 md:grid-cols-3">
+                <div className="rounded-2xl border border-emerald-100 bg-emerald-50 p-4">
+                  <p className="text-xs font-semibold uppercase tracking-[0.2em] text-emerald-700">Admin</p>
+                  <p className="mt-2 text-lg font-bold text-slate-900">{adminUser.namaLengkap}</p>
+                  <p className="text-sm text-slate-600">{adminUser.role}</p>
+                </div>
+                <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+                  <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">Total Data</p>
+                  <p className="mt-2 text-2xl font-bold text-slate-900">{umkmList.length}</p>
+                  <p className="text-sm text-slate-600">UMKM terdaftar</p>
+                </div>
+                <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+                  <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">Status Fokus</p>
+                  <p className="mt-2 text-2xl font-bold text-slate-900">{umkmList.filter((item) => item.status === 'UMKM Binaan').length}</p>
+                  <p className="text-sm text-slate-600">Binaan aktif</p>
+                </div>
+              </div>
+
+              <div className="grid gap-3 md:grid-cols-2">
+                <button
+                  onClick={() => {
+                    setIsAdminPanelOpen(false);
+                    setEditingItem(null);
+                    setIsFormModalOpen(true);
+                  }}
+                  className="flex items-center justify-between rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-left transition hover:bg-emerald-100"
+                >
+                  <div>
+                    <p className="font-semibold text-slate-900">Tambah Data UMKM</p>
+                    <p className="text-sm text-slate-600">Input usaha baru dari wilayah Waringinkurung</p>
+                  </div>
+                  <PlusCircle className="h-5 w-5 text-emerald-600" />
+                </button>
+
+                <button
+                  onClick={() => {
+                    setIsAdminPanelOpen(false);
+                    setIsReportModalOpen(true);
+                  }}
+                  className="flex items-center justify-between rounded-2xl border border-slate-200 bg-white px-4 py-3 text-left transition hover:bg-slate-50"
+                >
+                  <div>
+                    <p className="font-semibold text-slate-900">Unduh Laporan</p>
+                    <p className="text-sm text-slate-600">Ekspor CSV dan ringkasan data</p>
+                  </div>
+                  <FileSpreadsheet className="h-5 w-5 text-slate-600" />
+                </button>
+              </div>
+
+              <div className="grid gap-4 md:grid-cols-2">
+                <div className="rounded-2xl border border-slate-200 bg-white p-4">
+                  <div className="flex items-center gap-2"><Users className="h-4 w-4 text-emerald-600" /><p className="text-sm font-semibold text-slate-900">Manajemen Akses</p></div>
+                  <p className="mt-2 text-xs text-slate-600">Peran aktif: <strong>{adminUser.role}</strong>. Admin Kecamatan mengelola seluruh wilayah; Operator Desa dibatasi untuk data desanya.</p>
+                  <div className="mt-3 flex flex-wrap gap-2 text-[11px] font-semibold"><span className="rounded-full bg-emerald-50 px-2 py-1 text-emerald-700">Administrator</span><span className="rounded-full bg-sky-50 px-2 py-1 text-sky-700">Admin Kecamatan</span><span className="rounded-full bg-amber-50 px-2 py-1 text-amber-700">Operator Desa</span></div>
+                </div>
+                <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+                  <div className="flex items-center gap-2"><Settings className="h-4 w-4 text-slate-600" /><p className="text-sm font-semibold text-slate-900">Riwayat Perubahan</p></div>
+                  <div className="mt-2 max-h-28 space-y-2 overflow-y-auto text-xs">
+                    {auditLogs.length ? auditLogs.slice(0, 5).map((log) => <div key={log.id} className="rounded-lg bg-white px-2 py-1.5"><strong>{log.action}</strong> · {log.target}<span className="block text-[10px] text-slate-500">{log.actor} — {new Date(log.timestamp).toLocaleString('id-ID')}</span></div>) : <p className="text-slate-500">Belum ada aktivitas yang tercatat.</p>}
+                  </div>
+                </div>
+              </div>
+
+              <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <p className="text-sm font-semibold text-slate-900">Aksi Administratif</p>
+                    <p className="text-sm text-slate-600">Reset sampel, kosongkan data, atau keluar dari sesi admin.</p>
+                  </div>
+                  <button
+                    onClick={handleAdminLogout}
+                    className="flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100"
+                  >
+                    <LogOut className="h-4 w-4" />
+                    Keluar Admin
+                  </button>
+                </div>
+
+                <div className="mt-4 flex flex-wrap gap-2">
+                  <button
+                    onClick={() => {
+                      setIsAdminPanelOpen(false);
+                      handleResetData();
+                    }}
+                    className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100"
+                  >
+                    Reset Sampel
+                  </button>
+                  <button
+                    onClick={() => {
+                      setIsAdminPanelOpen(false);
+                      handleClearAllData();
+                    }}
+                    className="rounded-xl border border-rose-300 bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-700 transition hover:bg-rose-100"
+                  >
+                    Kosongkan Semua Data
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Footer */}
       <footer className="bg-slate-900 text-slate-400 text-xs py-8 border-t border-slate-800 mt-12">
@@ -899,6 +1149,7 @@ export default function App() {
           setViewingItem(null);
         }}
         item={viewingItem}
+        adminUser={adminUser}
         onUpdatePhoto={handleUpdatePhoto}
         onEdit={(item) => {
           setIsDetailModalOpen(false);
@@ -916,6 +1167,14 @@ export default function App() {
         isOpen={isMapModalOpen}
         onClose={() => setIsMapModalOpen(false)}
         data={umkmList}
+        adminUser={adminUser}
+        onCorrectLocation={(item) => {
+          setIsMapModalOpen(false);
+          setEditingItem(item);
+          setIsFormModalOpen(true);
+          addAuditLog('Koreksi lokasi', item.namaUMKM, 'Admin membuka koreksi titik koordinat');
+          showToast(`Koreksi koordinat untuk ${item.namaUMKM}, lalu simpan perubahan.`, 'info');
+        }}
         onSelectUMKM={(item) => {
           setIsMapModalOpen(false);
           setViewingItem(item);
@@ -928,6 +1187,12 @@ export default function App() {
         isOpen={isReportModalOpen}
         onClose={() => setIsReportModalOpen(false)}
         data={umkmList}
+      />
+
+      <AdminLoginModal
+        isOpen={isAdminLoginOpen}
+        onClose={() => setIsAdminLoginOpen(false)}
+        onLoginSuccess={handleAdminLoginSuccess}
       />
 
       {/* 6. Delete Single Item Confirmation Dialog */}

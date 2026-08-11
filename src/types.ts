@@ -26,6 +26,10 @@ export interface UMKMData {
   namaUMKM: string;
   nik?: string;
   alamat: string;
+  desa?: string;
+  rtRw?: string;
+  rt?: string;
+  rw?: string;
   kecamatan: string;
   nomorHP: string;
   jenisUsaha: JenisUsaha;
@@ -44,8 +48,18 @@ export interface AdminUser {
   id: string;
   username: string;
   namaLengkap: string;
-  role: 'Administrator' | 'Petugas Pendata';
+  role: 'Administrator' | 'Admin Kecamatan' | 'Operator Desa' | 'Petugas Pendata';
+  wilayahDesa?: string;
   lastLogin?: string;
+}
+
+export interface AuditLog {
+  id: string;
+  action: 'Tambah data' | 'Ubah data' | 'Koreksi lokasi' | 'Ubah foto' | 'Hapus data';
+  target: string;
+  actor: string;
+  timestamp: string;
+  detail?: string;
 }
 
 export interface FilterOptions {

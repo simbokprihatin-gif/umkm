@@ -12,7 +12,7 @@ import {
 import { UMKMData, JenisUsaha } from '../types';
 import { exportToCSV, triggerPrintReport } from '../utils/exportHelpers';
 import { formatRupiah, formatDate, formatShortRupiah } from '../utils/formatters';
-import { KECAMATAN_LIST } from '../data/initialUMKM';
+import { KECAMATAN_LIST, RT_LIST, RW_LIST } from '../data/initialUMKM';
 
 interface ReportModalProps {
   isOpen: boolean;
@@ -27,14 +27,31 @@ export const ReportModal: React.FC<ReportModalProps> = ({
 }) => {
   const [selectedKecamatan, setSelectedKecamatan] = useState<string>('Semua');
   const [selectedCategory, setSelectedCategory] = useState<string>('Semua');
+  const [selectedDesa, setSelectedDesa] = useState<string>('Semua');
+  const [selectedRw, setSelectedRw] = useState<string>('Semua');
+  const [selectedRt, setSelectedRt] = useState<string>('Semua');
 
   if (!isOpen) return null;
 
   const filteredData = data.filter((item) => {
     if (selectedKecamatan !== 'Semua' && item.kecamatan !== selectedKecamatan) return false;
     if (selectedCategory !== 'Semua' && item.jenisUsaha !== selectedCategory) return false;
+    if (selectedDesa !== 'Semua' && item.desa !== selectedDesa) return false;
+    if (selectedRw !== 'Semua' && item.rw !== selectedRw) return false;
+    if (selectedRt !== 'Semua' && item.rt !== selectedRt) return false;
     return true;
   });
+
+  const desaOptions = [...new Set(data.map((item) => item.desa).filter(Boolean))] as string[];
+  const rwOptions = RW_LIST;
+  const rtOptions = RT_LIST;
+  const wilayahSummary = Object.values(filteredData.reduce((acc, item) => {
+    const label = `${item.desa || 'Desa belum diisi'} · RW ${item.rw || '-'} · RT ${item.rt || '-'}`;
+    if (!acc[label]) acc[label] = { label, count: 0, omzet: 0 };
+    acc[label].count += 1;
+    acc[label].omzet += item.omzetBulanan || 0;
+    return acc;
+  }, {} as Record<string, { label: string; count: number; omzet: number }>));
 
   const totalOmzet = filteredData.reduce((acc, curr) => acc + (curr.omzetBulanan || 0), 0);
 
@@ -128,6 +145,18 @@ export const ReportModal: React.FC<ReportModalProps> = ({
               <option value="Teknologi & Digital">Teknologi & Digital</option>
               <option value="Otomotif">Otomotif</option>
             </select>
+            <select value={selectedDesa} onChange={(e) => setSelectedDesa(e.target.value)} className="px-2.5 py-1 bg-white border border-slate-300 rounded-lg text-slate-700 font-medium">
+              <option value="Semua">Semua Desa</option>
+              {desaOptions.map((desa) => <option key={desa} value={desa}>{desa}</option>)}
+            </select>
+            <select value={selectedRw} onChange={(e) => setSelectedRw(e.target.value)} className="px-2.5 py-1 bg-white border border-slate-300 rounded-lg text-slate-700 font-medium">
+              <option value="Semua">Semua RW</option>
+              {rwOptions.map((rw) => <option key={rw} value={rw}>RW {rw}</option>)}
+            </select>
+            <select value={selectedRt} onChange={(e) => setSelectedRt(e.target.value)} className="px-2.5 py-1 bg-white border border-slate-300 rounded-lg text-slate-700 font-medium">
+              <option value="Semua">Semua RT</option>
+              {rtOptions.map((rt) => <option key={rt} value={rt}>RT {rt}</option>)}
+            </select>
           </div>
 
           <div className="text-slate-500">
@@ -174,6 +203,15 @@ export const ReportModal: React.FC<ReportModalProps> = ({
             </div>
           </div>
 
+          <div className="border border-slate-300 rounded-lg overflow-hidden">
+            <div className="bg-slate-100 px-3 py-2 text-xs font-bold uppercase">Ringkasan Sebaran Wilayah</div>
+            <div className="grid sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-slate-200">
+              {wilayahSummary.length ? wilayahSummary.map((wilayah) => (
+                <div key={wilayah.label} className="p-3 text-xs flex justify-between gap-2"><span className="font-semibold">{wilayah.label}</span><span>{wilayah.count} UMKM · {formatShortRupiah(wilayah.omzet)}</span></div>
+              )) : <div className="p-3 text-xs text-slate-500">Belum ada data wilayah yang sesuai filter.</div>}
+            </div>
+          </div>
+
           {/* Recapitulation Table */}
           <div className="overflow-x-auto border border-slate-300 rounded-lg">
             <table className="w-full text-left text-xs border-collapse">
@@ -184,6 +222,7 @@ export const ReportModal: React.FC<ReportModalProps> = ({
                   <th className="p-2.5 border-r border-slate-300">Kategori</th>
                   <th className="p-2.5 border-r border-slate-300">Produk Utama</th>
                   <th className="p-2.5 border-r border-slate-300">Kecamatan</th>
+                  <th className="p-2.5 border-r border-slate-300">Desa / RW / RT</th>
                   <th className="p-2.5 border-r border-slate-300 text-right">Omzet / Bln</th>
                   <th className="p-2.5 text-center">Status</th>
                 </tr>
@@ -206,6 +245,7 @@ export const ReportModal: React.FC<ReportModalProps> = ({
                       )}
                     </td>
                     <td className="p-2 border-r border-slate-200">{item.kecamatan}</td>
+                    <td className="p-2 border-r border-slate-200">{item.desa || '-'} / RW {item.rw || '-'} / RT {item.rt || '-'}</td>
                     <td className="p-2 border-r border-slate-200 text-right font-mono font-semibold">
                       {formatRupiah(item.omzetBulanan)}
                     </td>

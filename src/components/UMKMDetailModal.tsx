@@ -155,6 +155,10 @@ export const UMKMDetailModal: React.FC<UMKMDetailModalProps> = ({
                   <span>Pemilik: <strong>{item.namaPemilik}</strong></span>
                   {item.nik && <span className="font-mono text-xs text-slate-400"> (NIK: {item.nik})</span>}
                 </p>
+                <p className="text-sm text-slate-300 mt-1 flex items-center gap-2">
+                  <MapPin className="w-4 h-4 text-emerald-400" />
+                  <span>{item.alamat}{item.rtRw ? ` • ${item.rtRw}` : ''}{item.desa ? ` • Desa ${item.desa}` : ''}</span>
+                </p>
               </div>
 
               {/* Small Ganti Foto Pill on banner bottom */}

@@ -1,30 +1,33 @@
 import React from 'react';
 import { 
   Building2, 
-  PlusCircle, 
   FileSpreadsheet, 
   MapPin, 
   BarChart3, 
   ListFilter,
   RefreshCw,
-  Trash2
+  Trash2,
+  Shield,
+  LogOut
 } from 'lucide-react';
 import kkmLogo from '../assets/images/logo KKM 60.jpeg';
 import kabSerangLogo from '../assets/images/logo kab serang.jpeg';
+import { AdminUser } from '../types';
 
 interface HeaderProps {
-  onOpenAddModal: () => void;
   onOpenReportModal: () => void;
   onOpenMapModal: () => void;
+  onOpenAdminPanel: () => void;
   activeTab: 'dashboard' | 'data' | 'map';
   setActiveTab: (tab: 'dashboard' | 'data' | 'map') => void;
   totalCount: number;
   onResetData: () => void;
   onClearAllData?: () => void;
+  adminUser?: AdminUser | null;
+  onLogoutAdmin?: () => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
-  onOpenAddModal,
   onOpenReportModal,
   onOpenMapModal,
   activeTab,
@@ -32,17 +35,20 @@ export const Header: React.FC<HeaderProps> = ({
   totalCount,
   onResetData,
   onClearAllData,
+  adminUser,
+  onLogoutAdmin,
+  onOpenAdminPanel,
 }) => {
   return (
     <header className="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30 shadow-md">
       {/* Top Banner Bar */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between py-3 gap-2">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 py-3 lg:grid-cols-[minmax(220px,1fr)_auto_minmax(220px,1fr)] lg:items-center lg:gap-4">
           
           {/* Brand Logo + Title */}
-          <div className="flex items-center gap-4">
+          <div className="order-1 flex items-center gap-3 sm:gap-4">
             <div className="relative group flex-shrink-0">
-              <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-xl bg-white p-1 shadow-xl shadow-emerald-500/15 border border-emerald-300/40 flex items-center justify-center overflow-hidden transition-transform duration-200 group-hover:scale-105">
+              <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-xl bg-white p-1 shadow-xl shadow-emerald-500/15 border border-emerald-300/40 flex items-center justify-center overflow-hidden transition-transform duration-200 group-hover:scale-105">
                 <img
                   src={kkmLogo}
                   alt="Logo KKM 60"
@@ -53,19 +59,19 @@ export const Header: React.FC<HeaderProps> = ({
             </div>
             <div className="flex flex-col justify-center">
               <div className="flex items-center gap-2.5 flex-wrap">
-                <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-white">
+                <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-white">
                   UMKM
                 </h1>
               </div>
-              <p className="mt-0.5 text-sm sm:text-sm text-white font-semibold leading-tight">
+              <p className="mt-0.5 text-sm sm:text-base text-white font-semibold leading-tight">
                 KKM 60 UNIBA 2026
               </p>
             </div>
           </div>
 
           {/* Right Action Bar */}
-          <div className="flex items-center w-full md:w-auto gap-2 sm:gap-2">
-            <div className="flex flex-wrap items-center gap-2 sm:gap-2">
+          <div className="contents">
+            <div className="order-3 col-span-2 lg:col-span-1 lg:order-2 flex w-full flex-wrap items-center justify-start gap-2 lg:w-auto lg:justify-center">
               {totalCount > 0 && onClearAllData && (
                 <button
                   type="button"
@@ -74,7 +80,7 @@ export const Header: React.FC<HeaderProps> = ({
                   className="px-2 py-1 min-h-[34px] text-xs font-semibold text-rose-300 hover:text-white bg-rose-950/60 hover:bg-rose-900/80 active:bg-rose-800 rounded-lg border border-rose-700/60 transition shadow-sm flex items-center gap-1 cursor-pointer active:scale-95"
                 >
                   <Trash2 className="w-3.5 h-3.5 text-rose-400 flex-shrink-0" />
-                  <span className="inline text-xs">Hapus Semua Sampel</span>
+                  <span className="inline text-xs">Hapus Sampel</span>
                 </button>
               )}
 
@@ -108,16 +114,27 @@ export const Header: React.FC<HeaderProps> = ({
 
               <button
                 type="button"
-                onClick={onOpenAddModal}
-                className="px-3 py-1 min-h-[34px] text-xs sm:text-sm font-bold bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white rounded-lg shadow-sm transition flex items-center gap-1.5 cursor-pointer active:scale-95"
+                onClick={onOpenAdminPanel}
+                className="px-2.5 py-1 min-h-[34px] text-xs sm:text-sm font-semibold bg-slate-800 hover:bg-slate-700 active:bg-slate-600 text-slate-200 rounded-lg border border-slate-700 transition shadow-sm flex items-center gap-1.5 cursor-pointer active:scale-95"
               >
-                <PlusCircle className="w-4 h-4 flex-shrink-0" />
-                <span>+ Input UMKM</span>
+                <Shield className="w-4 h-4 text-emerald-400 flex-shrink-0" />
+                <span>{adminUser ? 'Panel Admin' : 'Login Admin'}</span>
               </button>
+
+              {adminUser && onLogoutAdmin && (
+                <button
+                  type="button"
+                  onClick={onLogoutAdmin}
+                  className="px-2.5 py-1 min-h-[34px] text-xs sm:text-sm font-semibold bg-slate-800 hover:bg-slate-700 active:bg-slate-600 text-slate-200 rounded-lg border border-slate-700 transition shadow-sm flex items-center gap-1.5 cursor-pointer active:scale-95"
+                >
+                  <LogOut className="w-4 h-4 text-slate-400 flex-shrink-0" />
+                  <span>Logout</span>
+                </button>
+              )}
             </div>
 
-            <div className="ml-4 md:ml-0 self-center relative group flex-shrink-0 flex flex-col items-center">
-              <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-xl bg-white p-1 shadow-xl shadow-sky-500/15 border border-sky-300/40 flex items-center justify-center overflow-hidden transition-transform duration-200 group-hover:scale-105">
+            <div className="order-2 lg:order-3 lg:justify-self-end relative group flex flex-row lg:flex-col items-center gap-3 lg:gap-0">
+              <div className="w-11 h-11 sm:w-14 sm:h-14 lg:w-16 lg:h-16 rounded-xl bg-white p-1 shadow-xl shadow-sky-500/15 border border-sky-300/40 flex items-center justify-center overflow-hidden transition-transform duration-200 group-hover:scale-105">
                 <img
                   src={kabSerangLogo}
                   alt="Logo Kabupaten Serang"
@@ -125,14 +142,14 @@ export const Header: React.FC<HeaderProps> = ({
                   referrerPolicy="no-referrer"
                 />
               </div>
-              <div className="mt-3 text-center">
-                <div className="px-3 py-1 text-xs sm:text-sm font-semibold bg-emerald-500/20 text-white border border-emerald-500/30 rounded-full inline-block">
+              <div className="text-left lg:mt-3 lg:text-center">
+                <div className="px-3 py-1 text-sm lg:px-4 lg:py-1.5 lg:text-base font-semibold bg-emerald-500/20 text-white border border-emerald-500/30 rounded-full inline-block">
                   Desa Sukabares
                 </div>
-                <div className="mt-1 text-[11px] sm:text-xs font-medium text-slate-300">
+                <div className="mt-1 lg:mt-2 text-xs lg:text-sm font-semibold text-slate-300">
                   Kecamatan Waringinkurung
                 </div>
-                <p className="mt-2 text-[10px] sm:text-xs text-slate-300 font-medium max-w-[220px]">
+                <p className="hidden lg:block mt-3 text-sm text-slate-300 font-medium max-w-[260px] leading-snug">
                   Pendataan Usaha Mikro, Kecil, & Menengah
                 </p>
               </div>
@@ -143,8 +160,8 @@ export const Header: React.FC<HeaderProps> = ({
         </div>
 
         {/* Navigation Tabs Bar */}
-        <div className="flex items-center justify-between border-t border-slate-800 pt-1 pb-2">
-          <nav className="flex space-x-1 sm:space-x-2">
+        <div className="flex items-center justify-between border-t border-slate-800 pt-2 pb-2">
+          <nav className="flex max-w-full overflow-x-auto no-scrollbar space-x-1 sm:space-x-2">
             <button
               onClick={() => setActiveTab('dashboard')}
               className={`px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium transition flex items-center gap-2 ${
@@ -154,7 +171,7 @@ export const Header: React.FC<HeaderProps> = ({
               }`}
             >
               <BarChart3 className="w-4 h-4" />
-              <span>Dashboard & Grafik</span>
+              <span className="whitespace-nowrap">Dashboard & Grafik</span>
             </button>
 
             <button
@@ -166,7 +183,7 @@ export const Header: React.FC<HeaderProps> = ({
               }`}
             >
               <ListFilter className="w-4 h-4" />
-              <span>Data UMKM ({totalCount})</span>
+              <span className="whitespace-nowrap">Data UMKM ({totalCount})</span>
             </button>
           </nav>
 

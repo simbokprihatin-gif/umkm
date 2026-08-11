@@ -57,7 +57,20 @@ export const DashboardStats: React.FC<DashboardStatsProps> = ({
     const avgOmzet = totalUMKM > 0 ? totalOmzet / totalUMKM : 0;
     const binaanCount = data.filter((item) => item.status === 'UMKM Binaan').length;
     const aktifCount = data.filter((item) => item.status === 'Aktif' || item.status === 'UMKM Binaan').length;
-
+    const kulinerCount = data.filter((item) => item.jenisUsaha.toLowerCase().includes('kuliner')).length;
+    const desaCount = new Set(data.map((item) => item.desa || item.kecamatan)).size;
+    const rtRwCount = new Set(data.filter((item) => item.rtRw).map((item) => item.rtRw)).size;
+    const rtRwData = Object.entries(
+      data.reduce<Record<string, number>>((acc, item) => {
+        if (item.rtRw) {
+          acc[item.rtRw] = (acc[item.rtRw] || 0) + 1;
+        }
+        return acc;
+      }, {})
+    )
+      .map(([name, count]) => ({ name, count }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 5);
     // Distribution by category
     const categoryCountMap: Record<string, number> = {};
     const categoryRevenueMap: Record<string, number> = {};
@@ -108,6 +121,10 @@ export const DashboardStats: React.FC<DashboardStatsProps> = ({
       avgOmzet,
       binaanCount,
       aktifCount,
+      kulinerCount,
+      desaCount,
+      rtRwCount,
+      rtRwData,
       categoryData,
       yearData,
       districtData,
@@ -117,6 +134,36 @@ export const DashboardStats: React.FC<DashboardStatsProps> = ({
   return (
     <div className="space-y-6">
       
+      <div className="bg-gradient-to-r from-emerald-700 via-emerald-600 to-slate-900 rounded-2xl p-5 text-white shadow-sm">
+        <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-emerald-100">Profil Wilayah</p>
+            <h3 className="text-xl font-bold mt-1">Desa & Kecamatan Waringinkurung</h3>
+            <p className="text-sm text-emerald-50/90 mt-2 max-w-2xl">
+              Peta awal pendataan UMKM kuliner yang terhubung dengan RT/RW, desa, dan potensi analisis ekonomi lokal.
+            </p>
+          </div>
+          <div className="rounded-2xl border border-white/20 bg-white/10 px-4 py-3 backdrop-blur-sm">
+            <p className="text-[11px] uppercase tracking-[0.2em] text-emerald-100">Kawasan Fokus</p>
+            <p className="text-lg font-semibold mt-1">Sukabares • Waringinkurung • Sasahan</p>
+          </div>
+        </div>
+        <div className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="rounded-xl bg-white/10 border border-white/20 p-3">
+            <p className="text-[11px] uppercase tracking-[0.2em] text-emerald-100">Desa Terdata</p>
+            <p className="text-2xl font-bold mt-1">{stats.desaCount}</p>
+          </div>
+          <div className="rounded-xl bg-white/10 border border-white/20 p-3">
+            <p className="text-[11px] uppercase tracking-[0.2em] text-emerald-100">RT/RW Terhubung</p>
+            <p className="text-2xl font-bold mt-1">{stats.rtRwCount}</p>
+          </div>
+          <div className="rounded-xl bg-white/10 border border-white/20 p-3">
+            <p className="text-[11px] uppercase tracking-[0.2em] text-emerald-100">UMKM Kuliner</p>
+            <p className="text-2xl font-bold mt-1">{stats.kulinerCount}</p>
+          </div>
+        </div>
+      </div>
+
       {/* Key Stat Metrics Banner */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         
@@ -169,8 +216,34 @@ export const DashboardStats: React.FC<DashboardStatsProps> = ({
 
       </div>
 
-      {/* Visual Analytics Charts Section */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div className="lg:col-span-12 bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+          <div className="flex items-center justify-between mb-4">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-emerald-600">RT/RW & Wilayah</p>
+              <h3 className="text-base font-bold text-slate-900">Distribusi UMKM Kuliner per RT/RW</h3>
+            </div>
+            <span className="text-xs text-slate-400">Data awal wilayah Waringinkurung</span>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-2">
+              {stats.rtRwData.length > 0 ? stats.rtRwData.map((item) => (
+                <div key={item.name} className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm">
+                  <span className="font-medium text-slate-700">{item.name}</span>
+                  <span className="font-semibold text-emerald-700">{item.count} usaha</span>
+                </div>
+              )) : <p className="text-sm text-slate-500">Belum ada data RT/RW yang terhubung.</p>}
+            </div>
+            <div className="rounded-2xl border border-emerald-100 bg-emerald-50 p-4 text-sm text-emerald-900">
+              <p className="font-semibold">Analisis singkat</p>
+              <p className="mt-2 leading-relaxed">
+                Wilayah dengan konsentrasi UMKM kuliner tertinggi biasanya menjadi pusat transaksi harian dan menjadi fokus pengembangan pemasaran digital desa.
+              </p>
+            </div>
+          </div>
+        </div>
+
+      {/* Visual Analytics Charts Section */}
         
         {/* Chart 1: Distribusi UMKM per Kategori (Pie Chart) */}
         <div className="lg:col-span-5 bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm flex flex-col justify-between">
@@ -196,7 +269,7 @@ export const DashboardStats: React.FC<DashboardStatsProps> = ({
                     outerRadius={85}
                     paddingAngle={3}
                     dataKey="count"
-                    label={({ name, percent }) => `${name} (${(percent * 100).toFixed(0)}%)`}
+                    label={({ name, percent }) => `${name} (${((percent ?? 0) * 100).toFixed(0)}%)`}
                     labelLine={false}
                   >
                     {stats.categoryData.map((entry, index) => (
@@ -204,7 +277,7 @@ export const DashboardStats: React.FC<DashboardStatsProps> = ({
                     ))}
                   </Pie>
                   <Tooltip 
-                    formatter={(value: number, name: string) => [`${value} Unit UMKM`, name]}
+                    formatter={(value: any, name: any) => [`${value ?? 0} Unit UMKM`, String(name)]}
                     contentStyle={{ borderRadius: '12px', border: '1px solid #e2e8f0', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
                   />
                 </PieChart>
@@ -256,7 +329,7 @@ export const DashboardStats: React.FC<DashboardStatsProps> = ({
                     tick={{ fontSize: 11, fill: '#64748b' }}
                   />
                   <Tooltip 
-                    formatter={(val: number) => [formatShortRupiah(val), 'Total Omzet']}
+                    formatter={(val: any) => [formatShortRupiah(Number(val) || 0), 'Total Omzet']}
                     contentStyle={{ borderRadius: '12px', border: '1px solid #e2e8f0' }}
                   />
                   <Bar dataKey="totalOmzet" radius={[8, 8, 0, 0]}>

@@ -60,6 +60,10 @@ export const UMKMFormModal: React.FC<UMKMFormModalProps> = ({
   const [namaUMKM, setNamaUMKM] = useState('');
   const [nik, setNik] = useState('');
   const [alamat, setAlamat] = useState('');
+  const [desa, setDesa] = useState('');
+  const [rw, setRw] = useState('');
+  const [rt, setRt] = useState('');
+  const [rtRw, setRtRw] = useState('');
   const [kecamatan, setKecamatan] = useState(KECAMATAN_LIST[0]);
   const [nomorHP, setNomorHP] = useState('');
   const [jenisUsaha, setJenisUsaha] = useState<JenisUsaha>('Kuliner');
@@ -89,6 +93,10 @@ export const UMKMFormModal: React.FC<UMKMFormModalProps> = ({
       setNamaUMKM(initialData.namaUMKM || '');
       setNik(initialData.nik || '');
       setAlamat(initialData.alamat || '');
+      setDesa(initialData.desa || '');
+      setRw(initialData.rw || initialData.rtRw?.match(/RW\s*([0-9]+)/i)?.[1] || '');
+      setRt(initialData.rt || initialData.rtRw?.match(/RT\s*([0-9]+)/i)?.[1] || '');
+      setRtRw(initialData.rtRw || '');
       setKecamatan(initialData.kecamatan || KECAMATAN_LIST[0]);
       setNomorHP(initialData.nomorHP || '');
       setJenisUsaha(initialData.jenisUsaha || 'Kuliner');
@@ -115,6 +123,10 @@ export const UMKMFormModal: React.FC<UMKMFormModalProps> = ({
       setNamaUMKM('');
       setNik('');
       setAlamat('');
+      setDesa('');
+      setRw('');
+      setRt('');
+      setRtRw('');
       setKecamatan(KECAMATAN_LIST[0]);
       setNomorHP('');
       setJenisUsaha('Kuliner');
@@ -209,6 +221,10 @@ export const UMKMFormModal: React.FC<UMKMFormModalProps> = ({
         namaUMKM: namaUMKM.trim(),
         nik: nik.trim() ? nik.trim() : '',
         alamat: alamat.trim(),
+        desa: desa.trim() || undefined,
+        rw: rw.trim() || undefined,
+        rt: rt.trim() || undefined,
+        rtRw: (rt.trim() || rw.trim()) ? `RT ${rt.trim() || '-'} / RW ${rw.trim() || '-'}` : (rtRw.trim() || undefined),
         kecamatan,
         nomorHP: nomorHP.trim(),
         jenisUsaha: finalJenisUsaha,
@@ -236,7 +252,7 @@ export const UMKMFormModal: React.FC<UMKMFormModalProps> = ({
       <div className="relative w-full max-w-3xl bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden my-auto max-h-[90vh] flex flex-col">
         
         {/* Header */}
-        <div className="bg-slate-900 text-white px-6 py-4 flex items-center justify-between flex-shrink-0">
+        <div className="bg-slate-900 text-white px-6 py-4 flex items-center justify-between shrink-0">
           <div className="flex items-center space-x-3">
             <div className="p-2 bg-emerald-500/20 border border-emerald-500/30 rounded-xl text-emerald-400">
               <Building2 className="w-5 h-5" />
@@ -525,6 +541,30 @@ export const UMKMFormModal: React.FC<UMKMFormModalProps> = ({
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Desa / Kelurahan <span className="text-slate-400 font-normal">(Opsional)</span>
+                </label>
+                <input
+                  type="text"
+                  value={desa}
+                  onChange={(e) => setDesa(e.target.value)}
+                  placeholder="Contoh: Waringinkurung"
+                  className="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">RW</label>
+                  <input type="text" value={rw} onChange={(e) => setRw(e.target.value)} placeholder="Contoh: 03" className="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition" />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">RT</label>
+                  <input type="text" value={rt} onChange={(e) => setRt(e.target.value)} placeholder="Contoh: 02" className="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition" />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
                   Alamat Lengkap <span className="text-red-500">*</span>
                 </label>
                 <input
@@ -532,7 +572,7 @@ export const UMKMFormModal: React.FC<UMKMFormModalProps> = ({
                   required
                   value={alamat}
                   onChange={(e) => setAlamat(e.target.value)}
-                  placeholder="Jl. Pemuda No. 42, RT 03/RW 05"
+                  placeholder="Jl. Pemuda No. 42"
                   className="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition"
                 />
               </div>
